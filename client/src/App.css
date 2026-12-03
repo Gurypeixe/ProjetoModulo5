@@ -122,3 +122,23 @@ button:active {
   margin: 6px 0;
   color: #713f12;
 }
+
+.filtros {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.btn-apagar {
+  background: #dc2626;
+  color: #ffffff;
+  padding: 8px 14px;
+  margin-top: 12px;
+  font-size: 14px;
+}
+
+.btn-apagar:hover {
+  background: #b91c1c;
+  box-shadow: 0 4px 12px rgba(220, 38, 38, 0.35);
+}
