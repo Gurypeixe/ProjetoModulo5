@@ -2,68 +2,50 @@ import React, { useState, useEffect } from "react";
 import Item from "./Item";
 import "./App.css";
 
+const API = "http://localhost:3001/api/livros";
+
 function App() {
   const [livros, setLivros] = useState([]);
   const [titulo, setTitulo] = useState("");
   const [genero, setGenero] = useState("Ficção");
   const [paginas, setPaginas] = useState("");
+  const [filtro, setFiltro] = useState("Todos");
+  const [pesquisa, setPesquisa] = useState("");
   const [mensagem, setMensagem] = useState("");
   const [loading, setLoading] = useState(true);
-  const [filtroGenero, setFiltroGenero] = useState("Todos");
-  const [pesquisa, setPesquisa] = useState("");
 
   useEffect(() => {
-    async function carregarLivros() {
-      try {
-        const resposta = await fetch("http://localhost:3001/api/livros");
-
-        if (!resposta.ok) {
-          throw new Error("Erro ao carregar livros.");
-        }
-
-        const dados = await resposta.json();
-        setLivros(dados);
-      } catch (error) {
-        setMensagem("Não foi possível carregar os livros.");
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    carregarLivros();
+    fetch(API)
+      .then((res) => {
+        if (!res.ok) throw new Error();
+        return res.json();
+      })
+      .then(setLivros)
+      .catch(() => setMensagem("Erro ao carregar livros."))
+      .finally(() => setLoading(false));
   }, []);
 
-  async function adicionarLivro(event) {
-    event.preventDefault();
+  async function adicionarLivro(e) {
+    e.preventDefault();
     setMensagem("");
 
     try {
-      const resposta = await fetch("http://localhost:3001/api/livros", {
+      const res = await fetch(API, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          name: titulo,
-          genre: genero,
-          pages: paginas
-        })
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: titulo, genre: genero, pages: paginas })
       });
+      const dados = await res.json();
 
-      const dados = await resposta.json();
+      if (!res.ok) return setMensagem(dados.message || "Erro ao adicionar.");
 
-      if (!resposta.ok) {
-        setMensagem(dados.message || "Erro ao adicionar livro.");
-        return;
-      }
-
-      setLivros((livrosAtuais) => [...livrosAtuais, dados]);
+      setLivros((prev) => [...prev, dados]);
       setTitulo("");
       setGenero("Ficção");
       setPaginas("");
-      setMensagem("Livro adicionado com sucesso!");
-    } catch (error) {
-      setMensagem("Não foi possível contactar o servidor.");
+      setMensagem("Livro adicionado!");
+    } catch {
+      setMensagem("Erro ao contactar o servidor.");
     }
   }
 
@@ -71,36 +53,24 @@ function App() {
     setMensagem("");
 
     try {
-      const resposta = await fetch(`http://localhost:3001/api/livros/${id}`, {
-        method: "DELETE"
-      });
+      const res = await fetch(`${API}/${id}`, { method: "DELETE" });
 
-      if (!resposta.ok) {
-        let erroMsg = "Erro ao apagar livro.";
-        try {
-          const dados = await resposta.json();
-          erroMsg = dados.error || dados.message || erroMsg;
-        } catch {
-          // resposta sem JSON
-        }
-        setMensagem(erroMsg);
-        return;
+      if (!res.ok) {
+        const dados = await res.json().catch(() => ({}));
+        return setMensagem(dados.error || dados.message || "Erro ao apagar.");
       }
 
-      setLivros((livrosAtuais) => livrosAtuais.filter((livro) => livro.id !== id));
-    } catch (error) {
-      setMensagem("Não foi possível contactar o servidor.");
+      setLivros((prev) => prev.filter((l) => l.id !== id));
+    } catch {
+      setMensagem("Erro ao contactar o servidor.");
     }
   }
 
-  const livrosFiltrados = livros.filter((livro) => {
-    const correspondeGenero =
-      filtroGenero === "Todos" || livro.genre === filtroGenero;
-    const correspondePesquisa = livro.name
-      .toLowerCase()
-      .includes(pesquisa.toLowerCase());
-    return correspondeGenero && correspondePesquisa;
-  });
+  const livrosFiltrados = livros.filter(
+    (l) =>
+      (filtro === "Todos" || l.genre === filtro) &&
+      l.name.toLowerCase().includes(pesquisa.toLowerCase())
+  );
 
   return (
     <main className="container">
@@ -108,7 +78,6 @@ function App() {
 
       <section className="formulario">
         <h2>Adicionar novo livro</h2>
-
         <form onSubmit={adicionarLivro}>
           <input
             type="text"
@@ -117,17 +86,12 @@ function App() {
             onChange={(e) => setTitulo(e.target.value)}
             required
           />
-
-          <select
-            value={genero}
-            onChange={(e) => setGenero(e.target.value)}
-          >
+          <select value={genero} onChange={(e) => setGenero(e.target.value)}>
             <option value="Ficção">Ficção</option>
             <option value="Fantasia">Fantasia</option>
             <option value="Não-Ficção">Não-Ficção</option>
             <option value="Tecnologia">Tecnologia</option>
           </select>
-
           <input
             type="number"
             placeholder="Número de páginas"
@@ -136,11 +100,9 @@ function App() {
             onChange={(e) => setPaginas(e.target.value)}
             required
           />
-
           <button type="submit">Adicionar livro</button>
         </form>
-
-        <p>{mensagem}</p>
+        {mensagem && <p>{mensagem}</p>}
       </section>
 
       <section className="filtros">
@@ -150,11 +112,7 @@ function App() {
           value={pesquisa}
           onChange={(e) => setPesquisa(e.target.value)}
         />
-
-        <select
-          value={filtroGenero}
-          onChange={(e) => setFiltroGenero(e.target.value)}
-        >
+        <select value={filtro} onChange={(e) => setFiltro(e.target.value)}>
           <option value="Todos">Todos os géneros</option>
           <option value="Ficção">Ficção</option>
           <option value="Fantasia">Fantasia</option>
